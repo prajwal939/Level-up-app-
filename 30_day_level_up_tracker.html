@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>30-Day Level Up Tracker</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1b2940;--text:#eef4ff;--muted:#a9b8ce;--accent:#79e0b3;--blue:#86b8ff;--line:#2b3b54}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1220,#111c2e 60%,#102a2a);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:850px;margin:auto;padding:20px 14px 50px}.hero{padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(130deg,#1a3040,#17243a)}
+h1{font-size:clamp(27px,6vw,40px);line-height:1.08;margin:7px 0 10px}.sub,.muted{color:var(--muted)}.pill{display:inline-block;border-radius:99px;padding:5px 10px;background:#214538;color:#a8f3d1;font-size:12px;font-weight:700;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px}.wide{grid-column:1/-1}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0 0 7px}.big{font-size:27px;font-weight:800}.progress{height:10px;background:#26364c;border-radius:20px;overflow:hidden;margin:10px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#64d7a8,#86b8ff);transition:width .2s}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:12px;padding:11px 14px;background:var(--accent);color:#10251d;font-weight:750;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#48252e;color:#ffd9df}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}select,input[type=date]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px}
+.daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{min-height:44px;padding:7px 2px;border-radius:10px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:13px}.day.done{background:#214538;border-color:#3b8c6a}.day.active{outline:2px solid var(--blue)}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task input{width:19px;height:19px;accent-color:#69d9a7;margin-top:2px;flex:none}.task small{display:block;color:var(--muted);margin-top:2px}
+textarea{width:100%;min-height:80px;resize:vertical;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px}
+label.field{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}.hint{font-size:13px;color:var(--muted)}.routine{padding:9px 0;border-bottom:1px solid var(--line)}.routine:last-child{border:0}
+footer{font-size:12px;color:var(--muted);padding:16px 3px}.toast{color:var(--accent);min-height:22px;font-size:13px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.wrap{padding:13px 10px 35px}.hero{padding:18px}.day{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <span class="pill">YOUR 30-DAY CHALLENGE</span>
+  <div class="controls" style="justify-content:flex-end"><button id="installApp" class="secondary" style="display:none">Install app</button></div>
+  <h1>LEVEL UP<br>TRACKER</h1>
+  <p class="sub">Strength • Clear speaking • Healthy skin • Dental care • Good habits</p>
+  <div class="controls">
+    <label class="hint" for="startDate">Challenge start</label>
+    <input type="date" id="startDate">
+    <button id="setStart">Set start date</button>
+  </div>
+  <p class="hint">Your school schedule: school 7:30 AM–2:30 PM, coaching from 3:00 PM. Complete workouts after coaching when you are home and have time.</p>
+</header>
+
+
+  <section class="card wide">
+    <h2>⏰ Alarm & study schedule</h2>
+    <p class="hint">Set reminders around your exam timetable. Start with study blocks, short breaks, meals and sleep. You can edit or remove any reminder.</p>
+    <div class="controls" style="margin:10px 0">
+      <button id="alarmPermission">Enable notifications</button>
+      <span class="hint" id="alarmPermissionStatus">Notifications not enabled yet.</span>
+    </div>
+    <div class="grid" style="margin:8px 0">
+      <div>
+        <label class="field" for="alarmTime">Reminder time</label>
+        <input id="alarmTime" type="time" value="16:00" style="width:100%">
+      </div>
+      <div>
+        <label class="field" for="alarmLabel">What should you do?</label>
+        <input id="alarmLabel" type="text" maxlength="60" placeholder="e.g. Study maths" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px">
+      </div>
+    </div>
+    <div class="controls">
+      <button id="addAlarm">Add reminder</button>
+      <button class="secondary" id="examPreset">Add exam-day reminders</button>
+    </div>
+    <div id="alarmList" style="margin-top:12px"></div>
+    <p class="hint">Important: this page can play a sound/show a notification only while it is open and allowed to run. Android may pause it in the background. For dependable alarms when the page is closed, copy these times into your phone's Clock app.</p>
+    <p class="toast" id="alarmStatus" aria-live="polite"></p>
+  </section>
+
+
+  <section class="card wide">
+    <h2>🥗 Everyday balanced meal ideas</h2>
+    <p class="hint">These are flexible ideas, not a strict diet. Eat enough to support school, growth and activity. Choose familiar foods available at home, and tell a parent/guardian about allergies or dietary needs.</p>
+    <div class="grid">
+      <div><h3>Breakfast</h3><p>Poha with peanuts and curd, or idli with sambar, or eggs/paneer with roti and fruit.</p></div>
+      <div><h3>School / mid-morning</h3><p>Seasonal fruit, roasted chana, curd, or a homemade sandwich.</p></div>
+      <div><h3>Lunch</h3><p>Roti or rice + dal/rajma/chole + sabzi + curd or another protein food.</p></div>
+      <div><h3>Evening snack</h3><p>Banana with milk, sprouts, roasted chana, or peanut-butter/cheese sandwich.</p></div>
+      <div><h3>Dinner</h3><p>Roti/rice + dal, paneer, eggs or beans + vegetables. Eat with family when possible.</p></div>
+      <div><h3>Hydration</h3><p>Keep water nearby and drink regularly, especially during school and exercise.</p></div>
+    </div>
+    <p class="hint">No calorie counting, skipping meals, fasting or weight-loss targets. If you have a medical condition, food allergy or special diet, ask your parent/guardian and a qualified healthcare professional for personal advice.</p>
+  </section>
+
+<div class="grid">
+  <section class="card">
+    <div class="muted">Selected day</div>
+    <div class="big" id="dayTitle">Day 1 / 30</div>
+    <div class="muted" id="dateLabel">Choose your start date</div>
+  </section>
+  <section class="card">
+    <div class="muted">Today's completion</div>
+    <div class="big" id="percent">0%</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="hint" id="countLabel">0 of 7 habits complete</div>
+  </section>
+  <section class="card wide">
+    <h2>30-day calendar</h2>
+    <div class="daygrid" id="calendar"></div>
+    <p class="hint">Tap any day to view or update its checklist. Green days have all daily habits checked.</p>
+  </section>
+
+  <section class="card wide">
+    <h2 id="workoutTitle">Today's movement</h2>
+    <p id="workoutText" class="sub"></p>
+    <p class="hint">Do the workout only if you feel well and have recovered. Stop if you feel pain, dizziness or unwell. A school bag is optional; keep it light and secure.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Daily habit checklist</h2>
+    <div id="tasks"></div>
+  </section>
+
+  <section class="card">
+    <h2>Voice practice</h2>
+    <div class="routine">2 min — gentle humming, comfortably</div>
+    <div class="routine">3 min — read slowly and clearly</div>
+    <div class="routine">2 min — practise difficult words</div>
+    <div class="routine">2 min — speak in full sentences</div>
+    <p class="hint">Aim for clarity and relaxed resonance. Don't force a deeper pitch or strain your throat.</p>
+  </section>
+
+  <section class="card">
+    <h2>Skin & teeth care</h2>
+    <div class="routine">Morning: gentle cleanser, moisturizer, SPF 30+</div>
+    <div class="routine">Night: gentle cleanser and moisturizer</div>
+    <div class="routine">Brush twice daily for 2 minutes with fluoride toothpaste</div>
+    <div class="routine">Clean between teeth daily; ask a parent to arrange a dentist visit if staining persists</div>
+    <p class="hint">Avoid lemon, baking soda, bleaching kits not recommended by a dentist, and harsh scrubs.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Daily check-in</h2>
+    <label class="field" for="energy">How was your energy today?</label>
+    <select id="energy"><option value="">Choose…</option><option>Great</option><option>Okay</option><option>Tired</option><option>Unwell</option></select>
+    <label class="field" for="voice">How did your speaking practice feel?</label>
+    <select id="voice"><option value="">Choose…</option><option>Clear and comfortable</option><option>Getting more confident</option><option>Need more practice</option><option>Skipped today</option></select>
+    <label class="field" for="notes">Notes for your trainer</label>
+    <textarea id="notes" placeholder="What went well? What felt difficult? Any pain, irritation or problems?"></textarea>
+    <div class="controls" style="margin-top:10px">
+      <button id="save">Save today's check-in</button>
+      <button class="secondary" id="export">Export my progress</button>
+    </div>
+    <p class="toast" id="toast" aria-live="polite"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>Optional camera check-in</h2>
+    <p class="hint">Use this only if you want a private weekly skin-care progress photo. Photos are not rated and are not uploaded anywhere by this tracker. You can skip this completely.</p>
+    <div class="controls">
+      <button id="cameraStart">Turn camera on</button>
+      <button class="secondary" id="cameraStop">Turn camera off</button>
+      <button class="secondary" id="capture" disabled>Take photo</button>
+    </div>
+    <video id="cameraVideo" autoplay playsinline muted style="display:none;width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-top:10px;background:#05080d"></video>
+    <canvas id="photoCanvas" style="display:none"></canvas>
+    <img id="photoPreview" alt="Your captured photo preview" style="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin-top:10px;background:#05080d">
+    <div class="controls" style="margin-top:10px">
+      <button class="secondary" id="downloadPhoto" disabled>Save photo to phone</button>
+    </div>
+    <p class="hint">Camera access requires your permission. Photos are only created when you press Take photo; they are not stored in your challenge log.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Voice recorder</h2>
+    <p class="hint">Record a short reading sample (around 20–30 seconds) to hear your clarity and confidence over time. Don't try to force a deeper voice.</p>
+    <div class="controls">
+      <button id="recordStart">Start recording</button>
+      <button class="secondary" id="recordStop" disabled>Stop recording</button>
+      <button class="secondary" id="downloadAudio" disabled>Download recording</button>
+    </div>
+    <audio id="audioPlayback" controls style="display:none;width:100%;margin-top:12px"></audio>
+    <p class="toast" id="mediaStatus" aria-live="polite"></p>
+    <p class="hint">Audio is processed in your browser. It is not uploaded by this tracker. You choose whether to download it.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Weekly review</h2>
+    <p class="sub">At Days 7, 14, 21 and 30, review consistency, energy, speaking comfort and exercise technique—not appearance or body measurements.</p>
+    <div class="controls">
+      <button class="secondary" id="review">Show this week's summary</button>
+      <button class="danger" id="reset">Reset all challenge data</button>
+    </div>
+    <p id="summary" class="hint"></p>
+  </section>
+</div>
+<footer>Progress is saved on this device in this browser. Export a backup regularly. Clearing browser data or changing devices may erase or hide saved progress. This tracker does not send data to a coach or monitor you automatically—you can share your check-in here in ChatGPT for feedback.</footer>
+</div>
+<script>
+
+const KEY='levelUpTracker_v1';
+const labels=[
+ ['Move safely','Complete the planned movement or take the scheduled recovery/rest day.'],
+ ['Voice practice','Do a short, gentle clarity practice.'],
+ ['Morning skincare','Gentle cleanse, moisturizer and SPF 30+.'],
+ ['Night skincare','Gentle cleanse and moisturizer.'],
+ ['Teeth: morning','Brush for 2 minutes with fluoride toothpaste.'],
+ ['Teeth: night + floss','Brush for 2 minutes and clean between teeth.'],
+ ['Sleep & nourishment','Eat regular balanced meals and aim for 8–10 hours of sleep.']
+];
+const workouts=[
+ ['Full body','2 rounds: 6–10 comfortable incline or knee push-ups; 8–12 squats; 8–12 glute bridges; 15–25 sec plank. Rest as needed.'],
+ ['Upper body','2 rounds: 6–10 incline push-ups; 8–12 light backpack rows; 8–10 wall push-ups. Keep the bag light.'],
+ ['Legs & core','2 rounds: 8–12 squats; 8–10 reverse lunges per side (or supported sit-to-stands); 8–12 glute bridges; 15–25 sec plank.'],
+ ['Active recovery','10–20 min easy walk or gentle mobility. Keep it comfortable.'],
+ ['Full body','Repeat the full-body session with good form; do not increase difficulty if tired.'],
+ ['Upper body & core','2 comfortable rounds of incline push-ups, light rows, glute bridges and a short plank.'],
+ ['Rest','Rest day. Normal daily movement is enough.']
+];
+function plan(d){
+ if(d===30)return ['Progress review','Review your consistency, energy, comfortable exercise performance and speaking confidence. No max-effort test.'];
+ if(d===29)return ['Light full body','One easy round of squats, wall/incline push-ups, glute bridges and a short plank.'];
+ let w=(d-1)%7; return workouts[w];
+}
+let data=JSON.parse(localStorage.getItem(KEY)||'{}');
+const $=id=>document.getElementById(id);
+const ALARM_KEY='levelUpAlarms_v1';
+let alarms=JSON.parse(localStorage.getItem(ALARM_KEY)||'[]');
+let lastAlarmMinute='';
+function saveAlarms(){localStorage.setItem(ALARM_KEY,JSON.stringify(alarms))}
+function renderAlarms(){
+ const host=$('alarmList');host.innerHTML='';
+ if(!alarms.length){host.innerHTML='<p class="hint">No reminders yet. Add your first study reminder above.</p>';return}
+ alarms.sort((a,b)=>a.time.localeCompare(b.time));
+ alarms.forEach((a,i)=>{
+  const row=document.createElement('div');row.className='routine';
+  const line=document.createElement('div');line.className='controls';line.style.justifyContent='space-between';
+  const left=document.createElement('div');
+  const strong=document.createElement('strong');strong.textContent=a.time+' — '+a.label;
+  const state=document.createElement('span');state.className='hint';state.textContent=a.enabled?' (on)':' (off)';
+  left.append(strong,state);
+  const actions=document.createElement('div');actions.className='controls';
+  const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=a.enabled?'Turn off':'Turn on';
+  toggle.onclick=()=>{a.enabled=!a.enabled;saveAlarms();renderAlarms()};
+  const remove=document.createElement('button');remove.className='danger';remove.textContent='Remove';
+  remove.onclick=()=>{alarms=alarms.filter(x=>x.id!==a.id);saveAlarms();renderAlarms()};
+  actions.append(toggle,remove);line.append(left,actions);row.append(line);host.append(row);
+ });
+}
+$('addAlarm').onclick=()=>{
+ const time=$('alarmTime').value,label=$('alarmLabel').value.trim();
+ if(!time||!label){$('alarmStatus').textContent='Choose a time and enter a reminder name.';return}
+ alarms.push({id:Date.now()+Math.random(),time,label,enabled:true});
+ saveAlarms();renderAlarms();$('alarmLabel').value='';$('alarmStatus').textContent='Reminder added.';
+};
+$('examPreset').onclick=()=>{
+ const preset=[
+  ['06:15','Wake up and get ready'],
+  ['06:30','Quick revision'],
+  ['07:00','Breakfast and prepare for school'],
+  ['14:30','Lunch and short rest'],
+  ['15:00','Coaching / exam study'],
+  ['18:30','Short break and snack'],
+  ['19:00','Focused revision'],
+  ['20:00','Dinner and relax'],
+  ['20:30','Light revision and pack school bag'],
+  ['21:30','Wind down and sleep']
+ ];
+ const existing=new Set(alarms.map(a=>a.time+'|'+a.label));
+ preset.forEach(([time,label])=>{if(!existing.has(time+'|'+label))alarms.push({id:Date.now()+Math.random(),time,label,enabled:true})});
+ saveAlarms();renderAlarms();$('alarmStatus').textContent='Exam-day reminders added. Edit the times to match your actual exam and coaching schedule.';
+};
+$('alarmPermission').onclick=async()=>{
+ if(!('Notification' in window)){$('alarmPermissionStatus').textContent='This browser does not support web notifications. Use phone Clock alarms.';return}
+ try{
+  const result=await Notification.requestPermission();
+  $('alarmPermissionStatus').textContent=result==='granted'?'Notifications enabled for this page.':'Permission not granted. In-page sound may still work while open.';
+ }catch(e){$('alarmPermissionStatus').textContent='Could not enable notifications. Use phone Clock alarms.'}
+};
+function checkAlarms(){
+ const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+ const minute=hh+':'+mm;
+ if(minute===lastAlarmMinute)return;
+ lastAlarmMinute=minute;
+ alarms.filter(a=>a.enabled&&a.time===minute).forEach(a=>{
+  $('alarmStatus').textContent='Reminder: '+a.label;
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Level Up reminder',{body:a.label})}catch(e){}
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){const ctx=new AC(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.value=880;gain.gain.value=.12;osc.start();osc.stop(ctx.currentTime+.45);osc.onended=()=>ctx.close()}
+  }catch(e){}
+ });
+}
+renderAlarms();
+setInterval(checkAlarms,15000);
+
+
+const todayISO=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+if(!data.start)data.start=todayISO();
+$('startDate').value=data.start;
+let selected=1;
+function saveData(){localStorage.setItem(KEY,JSON.stringify(data))}
+function dateFor(day){let d=new Date(data.start+'T12:00:00');d.setDate(d.getDate()+day-1);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+function getDay(){return data.days?.[selected]||{checks:[],energy:'',voice:'',notes:''}}
+function render(){
+ $('dayTitle').textContent=`Day ${selected} / 30`;
+ $('dateLabel').textContent=dateFor(selected);
+ let p=plan(selected);$('workoutTitle').textContent=p[0];$('workoutText').textContent=p[1];
+ const day=getDay();
+ $('tasks').innerHTML='';
+ labels.forEach((t,i)=>{
+  let row=document.createElement('label');row.className='task';
+  let cb=document.createElement('input');cb.type='checkbox';cb.checked=day.checks.includes(i);
+  cb.addEventListener('change',()=>{let x=getDay();x.checks=cb.checked?[...new Set([...x.checks,i])]:x.checks.filter(n=>n!==i);putDay(x);renderStats()});
+  let txt=document.createElement('span');txt.innerHTML='<strong></strong><small></small>';txt.querySelector('strong').textContent=t[0];txt.querySelector('small').textContent=t[1];
+  row.append(cb,txt);$('tasks').append(row);
+ });
+ $('energy').value=day.energy||'';$('voice').value=day.voice||'';$('notes').value=day.notes||'';
+ renderStats();renderCalendar();
+}
+function putDay(x){data.days=data.days||{};data.days[selected]=x;saveData()}
+function renderStats(){let n=getDay().checks.length,p=Math.round(n/labels.length*100);$('percent').textContent=p+'%';$('bar').style.width=p+'%';$('countLabel').textContent=n+' of '+labels.length+' habits complete'}
+function renderCalendar(){
+ $('calendar').innerHTML='';
+ for(let i=1;i<=30;i++){let b=document.createElement('button');b.className='day'+(i===selected?' active':'')+((data.days?.[i]?.checks?.length===labels.length)?' done':'');b.textContent=i;b.title='Day '+i;b.onclick=()=>{selected=i;render()};$('calendar').append(b)}
+}
+$('setStart').onclick=()=>{data.start=$('startDate').value||todayISO();saveData();render();$('toast').textContent='Start date saved.'};
+$('save').onclick=()=>{let x=getDay();x.energy=$('energy').value;x.voice=$('voice').value;x.notes=$('notes').value;putDay(x);$('toast').textContent='Day '+selected+' check-in saved on this device.';renderCalendar()};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='30-day-level-up-progress.json';a.click();URL.revokeObjectURL(a.href);$('toast').textContent='Progress backup downloaded.'};
+$('review').onclick=()=>{let start=Math.floor((selected-1)/7)*7+1,end=Math.min(start+6,30),count=0,total=0;for(let i=start;i<=end;i++){let n=data.days?.[i]?.checks?.length||0;count+=n;total+=labels.length}let pct=Math.round(count/total*100);$('summary').textContent=`Days ${start}–${end}: ${count} of ${total} habits checked (${pct}%). Keep what is working; adjust gently if school or rest needs more time.`};
+$('reset').onclick=()=>{if(confirm('Delete all saved challenge progress on this device? This cannot be undone.')){data={start:todayISO(),days:{}};selected=1;$('startDate').value=data.start;saveData();render();$('summary').textContent='Progress reset.'}};
+
+// Optional camera: capture is user-initiated; no automatic photos or uploads.
+let cameraStream=null, photoBlob=null, recorder=null, audioBlob=null, audioChunks=[];
+const video=$('cameraVideo'), canvas=$('photoCanvas'), preview=$('photoPreview');
+$('cameraStart').onclick=async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable in this browser context. Try opening this file in an updated Chrome browser.');
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  video.srcObject=cameraStream;video.style.display='block';$('capture').disabled=false;
+  $('mediaStatus').textContent='Camera is on. Press Take photo when ready.';
+ }catch(e){$('mediaStatus').textContent='Could not open camera: '+e.message+' Check Chrome permissions and try again.'}
+};
+$('cameraStop').onclick=()=>{
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ video.srcObject=null;video.style.display='none';$('capture').disabled=true;
+ $('mediaStatus').textContent='Camera turned off.';
+};
+$('capture').onclick=()=>{
+ if(!cameraStream)return;
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ canvas.getContext('2d').drawImage(video,0,0);
+ canvas.toBlob(blob=>{
+  if(!blob)return;photoBlob=blob;preview.src=URL.createObjectURL(blob);preview.style.display='block';$('downloadPhoto').disabled=false;
+  $('mediaStatus').textContent='Photo captured. It stays in this page until you save it.';
+ },'image/jpeg',0.9);
+};
+$('downloadPhoto').onclick=()=>{
+ if(!photoBlob)return;
+ const a=document.createElement('a');const url=URL.createObjectURL(photoBlob);a.href=url;a.download='level-up-day-'+selected+'-photo.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('recordStart').onclick=async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Voice recording is not supported in this browser context. Try an updated Chrome browser.');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  audioChunks=[];audioBlob=null;
+  const mime=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'';
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  recorder.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data)};
+  recorder.onstop=()=>{
+   audioBlob=new Blob(audioChunks,{type:recorder.mimeType||'audio/webm'});
+   $('audioPlayback').src=URL.createObjectURL(audioBlob);$('audioPlayback').style.display='block';$('downloadAudio').disabled=false;
+   stream.getTracks().forEach(t=>t.stop());
+   $('mediaStatus').textContent='Recording ready. Play it back or download it to your phone.';
+  };
+  recorder.start();$('recordStart').disabled=true;$('recordStop').disabled=false;
+  $('mediaStatus').textContent='Recording… Speak naturally and stop after your short practice.';
+ }catch(e){$('mediaStatus').textContent='Could not start microphone: '+e.message+' Check Chrome microphone permissions.'}
+};
+$('recordStop').onclick=()=>{
+ if(recorder&&recorder.state!=='inactive'){recorder.stop();$('recordStart').disabled=false;$('recordStop').disabled=true}
+};
+$('downloadAudio').onclick=()=>{
+ if(!audioBlob)return;
+ const a=document.createElement('a');const url=URL.createObjectURL(audioBlob);a.href=url;a.download='level-up-day-'+selected+'-voice.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+window.addEventListener('pagehide',()=>{
+ if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+ if(recorder&&recorder.state!=='inactive')recorder.stop();
+});
+
+// Installable PWA support (requires HTTPS or localhost).
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installApp').style.display='inline-block'});
+$('installApp').onclick=async()=>{if(!deferredInstallPrompt){$('toast').textContent='To install: open this app's HTTPS link in Chrome, then choose Install app / Add to Home screen from the browser menu.';return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$('installApp').style.display='none'};
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}
+
+render();
+</script>
+</body></html>
